@@ -557,10 +557,12 @@ def get_sec_epoch(sec, idx):
 
 def menu_kb():
     rows = []
-    for ei, ep_title in enumerate(EPOCHS_LIST):
-        rows.append([(btrim(ep_title, 38), "primary", pl({"cmd": "epoch", "e": ei}))])
-    rows.append([("Статистика", "secondary", pl({"cmd": "stats"})), ("Повторение", "positive", pl({"cmd": "review"}))])
-    rows.append([("👥 Урок за друга", "positive", pl({"cmd": "ref"}))])
+    sh=["Древняя Русь IX–XIII вв.","Московское гос-во XIV–XVII","Российская империя XVIII в.","Империя XIX — нач. XX в."]
+    rows.append([(sh[0],"primary",pl({"cmd":"epoch","e":0})),(sh[1],"primary",pl({"cmd":"epoch","e":1}))])
+    rows.append([(sh[2],"primary",pl({"cmd":"epoch","e":2})),(sh[3],"primary",pl({"cmd":"epoch","e":3}))])
+    rows.append([("Статистика","secondary",pl({"cmd":"stats"})),("Повторение","positive",pl({"cmd":"review"}))])
+    rows.append([("👥 Урок за друга","positive",pl({"cmd":"ref"}))])
+    rows.append([("👨‍🏫 Записаться на занятие","primary",pl({"cmd":"l"}))])
     return kb_press(rows)
 
 def show_menu(vk, uid):
