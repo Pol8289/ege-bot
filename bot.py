@@ -559,9 +559,8 @@ def menu_kb():
     rows = []
     for ei, ep_title in enumerate(EPOCHS_LIST):
         rows.append([(btrim(ep_title, 38), "primary", pl({"cmd": "epoch", "e": ei}))])
-    rows.append([("Статистика", "secondary", pl({"cmd": "stats"})),
-                 ("Повторение", "positive", pl({"cmd": "review"}))])
-    rows.append([("👨‍🏫 Записаться на занятие", "positive", pl({"cmd": "contact"}))])
+    rows.append([("Статистика", "secondary", pl({"cmd": "stats"})), ("Повторение", "positive", pl({"cmd": "review"}))])
+    rows.append([("👥 Урок за друга", "positive", pl({"cmd": "ref"}))])
     return kb_press(rows)
 
 def show_menu(vk, uid):
@@ -733,7 +732,7 @@ def send_test_q(vk, uid):
     send_msg(vk, uid, chr(10).join(lines), kb=kb_press(rows))
 
 
-def answer_feedback(vk, uid, ok, q, extra_msg=""):
+def answer_feedback(vk, uid, ok, q, extra_msg="", st=None):
     expl = fmt_explanation(q)
     if ok:
         txt = "✅ Верно!"
@@ -746,6 +745,8 @@ def answer_feedback(vk, uid, ok, q, extra_msg=""):
     if ok:
         add_bonuses(uid, BONUS_PER_CORRECT)
         txt += "\n➕ +%d бонусов" % BONUS_PER_CORRECT
+    from funnel import on_answer
+    txt += on_answer(vk, uid, ok, st or {}, get_progress, save_users, send_msg, BONUS_GOAL)
     send_msg(vk, uid, txt)
 
 
@@ -835,7 +836,7 @@ def process_test(vk, uid, text, payload):
         if st.get("is_review"):
             remove_mistake(uid, ref)
 
-    answer_feedback(vk, uid, ok, q, extra_msg=extra_msg)
+    answer_feedback(vk, uid, ok, q, extra_msg=extra_msg, st=st)
     st["idx"] = st.get("idx", 0) + 1
     save_users()
     send_test_q(vk, uid)
@@ -966,6 +967,10 @@ def handle_payload(vk, uid, payload):
     if cmd == "review":
         review_start(vk, uid)
         return True
+    if cmd == "ref":
+        from funnel import show_referral
+        show_referral(vk, uid, get_progress, send_msg, menu_kb)
+        return True
     if cmd == "epoch":
         USER_STATES[uid] = None
         show_epoch(vk, uid, int(payload.get("e", 0)))
@@ -1036,6 +1041,9 @@ def process_message(vk, uid, text):
         return show_menu(vk, uid)
     if low == "статистика":
         return send_msg(vk, uid, stats_text(uid), kb=menu_kb())
+    if "урок за друга" in low or "пригласить" in low:
+        from funnel import show_referral
+        return show_referral(vk, uid, get_progress, send_msg, menu_kb)
     if low in ("повторение", "ошибки"):
         return review_start(vk, uid)
     from lead import run_lead
@@ -1072,6 +1080,8 @@ def handle_message(vk, event):
             except Exception:
                 payload_raw = None
         log_event(uid, "message", text[:200])
+        from funnel import on_start
+        on_start(vk, uid, msg, get_progress, save_users, send_msg, menu_kb)
 
         if payload_raw and handle_payload(vk, uid, payload_raw):
             return
