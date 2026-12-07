@@ -10,7 +10,9 @@ import random
 import hashlib
 import threading
 import traceback
+import socket
 import requests
+socket.setdefaulttimeout(35)
 from datetime import datetime
 import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
@@ -1122,15 +1124,18 @@ def main():
     print("Жду сообщения... (Ctrl+C — остановить)")
     print("=" * 60)
 
-    try:
-        for event in longpoll.listen():
-            if event.type == VkBotEventType.MESSAGE_NEW:
-                threading.Thread(target=handle_message, args=(vk, event), daemon=True).start()
-    except KeyboardInterrupt:
-        print("\nБот остановлен пользователем.")
-    except Exception as e:
-        log_error("main loop error: %s" % e)
-        print("Ошибка в основном цикле. Смотри bot_errors.log")
+    while True:
+        try:
+            longpoll = VkBotLongPoll(vk_session, GROUP_ID)
+            for event in longpoll.listen():
+                if event.type == VkBotEventType.MESSAGE_NEW:
+                    threading.Thread(target=handle_message, args=(vk, event), daemon=True).start()
+        except KeyboardInterrupt:
+            print("\nБот остановлен пользователем.")
+            break
+        except Exception as e:
+            log_error("main loop error: %s" % e)
+            time.sleep(3)
 
 
 if __name__ == "__main__":
