@@ -30,7 +30,7 @@ QUESTIONS_FILE = os.path.join(BASE_DIR, "questions.json")
 USERS_FILE = os.path.join(BASE_DIR, "users.json")
 ANALYTICS_FILE = os.path.join(BASE_DIR, "analytics.csv")
 ERROR_LOG_FILE = os.path.join(BASE_DIR, "bot_errors.log")
-PHOTO_CACHE_FILE = os.path.join(BASE_DIR, "photo_cache.json")
+PHOTO_CACHE_FILE = os.path.join(BASE_DIR, "photo_cache_v2.json")
 
 LOCK = threading.RLock()
 USER_STATES = {}
@@ -406,7 +406,7 @@ def _load_font(size, bold=False, italic=False):
         names = ["arial.ttf", "DejaVuSans.ttf"]
     for n in names:
         try:
-            return ImageFont.truetype(n, size)
+            return ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), n), size)
         except Exception:
             continue
     return ImageFont.load_default()
