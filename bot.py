@@ -93,7 +93,7 @@ def log_event(uid, event, details=""):
 
 
 CONFIG = load_json(CONFIG_FILE, DEFAULT_CONFIG)
-VK_TOKEN = str(CONFIG.get("vk_token", "")).strip()
+VK_TOKEN = (os.environ.get("BOT_TOKEN") or os.environ.get("VK_TOKEN") or str(CONFIG.get("vk_token", ""))).strip()
 GROUP_ID = int(CONFIG.get("group_id", 243178411))
 BONUS_PER_CORRECT = int(CONFIG.get("bonus_per_correct", 2))
 BONUS_GOAL = int(CONFIG.get("bonus_goal", 100))
