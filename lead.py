@@ -1,7 +1,31 @@
 # FILE: lead.py
 from datetime import datetime
+import threading
 
 def run_lead(vk, uid, low, text, gp, su, sm, mk, kp, pl):
+    if low == "проверить картинки":
+        def _check_all():
+            import bot
+            secs = bot.get_sections()
+            cards = [c for s in secs for c in s.get("cards", [])]
+            sm(vk, uid, f"⏳ Начинаю проверку и генерацию всех {len(cards)} карточек на ПК...")
+            ok, err = 0, []
+            for c in cards:
+                try:
+                    att = bot.get_photo_attachment(vk, c)
+                    if att:
+                        ok += 1
+                    else:
+                        err.append(c.get("title", "?"))
+                except Exception as e:
+                    err.append(f"{c.get('title', '?')}: {e}")
+            msg = f"✅ Проверка завершена!\nУспешно загружено в кеш: {ok} из {len(cards)} карточек."
+            if err:
+                msg += "\n❌ Ошибки:\n" + "\n".join(err[:10])
+            sm(vk, uid, msg, kb=mk())
+        threading.Thread(target=_check_all, daemon=True).start()
+        return 1
+
     r = gp(uid)
     ts = int(datetime.now().timestamp())
     if "сброс" in low:
@@ -34,15 +58,14 @@ def run_lead(vk, uid, low, text, gp, su, sm, mk, kp, pl):
         ])
         sm(vk, uid, "💰 Форматы и стоимость занятий:\n\n👥 Мини-группа (до 10 чел.):\n• 1 500 ₽/мес — 4 урока по 60 мин\n• 2 000 ₽/мес — 8 уроков по 60 мин\n\n👤 Индивидуально:\n• ЕГЭ — 2 000 ₽ (60 мин)\n• ОГЭ / устный экзамен 9 кл. — 1 500 ₽ (60 мин)\n• Школьная программа — 1 000 ₽ (45 мин)\n\nВыбери подходящий вариант ниже, чтобы оставить заявку:", kb=kb)
         return 1
-    if any(w in low for w in ("бесплатная диагностика", "мини-группа", "егэ —", "огэ /", "школьная программа")):
-        r["last_lead"] = ts
-        su()
-        msg = ("📩 Новая заявка! [id%s" + chr(124) + "Ученик] — %s (решено вопросов: %s)") % (uid, text, r.get("answered", 0))
-        open("leads.csv", "a", encoding="utf-8").write(str(datetime.now()) + ";id" + str(uid) + ";" + text + "\n")
-        try:
-            sm(vk, 1113042749, msg)
-        except Exception as e:
-            print("ERR:", e)
-        sm(vk, uid, "✅ Заявка принята! Я получил уведомление и скоро напишу тебе в личные сообщения, чтобы согласовать время.", kb=mk())
-        return 1
+    for tag, label in [("мини-группа", "Мини-группа (1500/2000 ₽/мес)"), ("егэ", "ЕГЭ индивидуально (2000 ₽)"), ("огэ", "ОГЭ / устный 9 кл. (1500 ₽)"), ("школьная", "Школьная программа (1000 ₽)"), ("диагностика", "Бесплатная диагностика (30 мин)")]:
+        if tag in low:
+            r["last_lead"] = ts
+            su()
+            sm(vk, uid, f"🎉 Заявка принята ({label})!\n\nЯ уже передал её преподавателю — скоро он напишет тебе в личные сообщения, чтобы согласовать удобное время.", kb=mk())
+            try:
+                sm(vk, 1113042749, f"🔥 Новая заявка от https://vk.com{uid}\nФормат: {label}")
+            except Exception:
+                pass
+            return 1
     return 0
