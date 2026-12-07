@@ -1,0 +1,12 @@
+{
+  "vk_token": "vk1.a.s1aCj5GHXTAKE66uoNirr3oc1TgC_TjNZzgeNnFeLJtAiAwFlt9NTHI3WEB2sufuD9HBdF_Vmj2uk2Cihk7K9HtZ5keDo8Gkp8HPNWpA8lGcZiWGXkXadAPShe3re4bom3j9zGwVF_ISOB32kepGCIl3AVYS2zG_TY5eHgkUZMf1eCGhugLMvO7jKAqaG10eBT7RHNlkF7x5NtGJczNbKg",
+  "group_id": 243178411,
+  "donut_link": "https://vk.com/donut/club243178411",
+  "min_donut_price": 290,
+  "vsegpt_api_key": "sk-or-vis-a9674b-07a5e74cd37adde400d0432c2d9e7f253c2e5e6facd4a5807d56933fc9f3ee4f",
+  "ai_model": "openai/gpt-4o-mini",
+  "free_checks_total": 2,
+  "paid_checks_daily": 15,
+  "free_ai_checks_total": 2,
+  "paid_ai_checks_daily": 30
+}
