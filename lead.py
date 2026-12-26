@@ -1,85 +1,20 @@
 # FILE: lead.py
 from datetime import datetime
-import threading, json, os, re
+import threading, json, os, shutil
 
-def _upgrade():
-    if os.path.exists("up_v3.flag"): return
+def _sync_server_data():
     try:
-        data = json.load(open("questions.json", encoding="utf-8"))
-        tm = {
-            "Ярослав Мудрый": "Ярослав Мудрый (1019–1054 гг.)",
-            "Мономах и Мстислав Великий": "Владимир Мономах (1113–1125 гг.) и Мстислав Великий (1125–1132 гг.)",
-            "Монгольское нашествие": "Монгольское нашествие (1237–1242 гг.)",
-            "Ордынское владычество": "Ордынское владычество (1243–1480 гг.)",
-            "Дмитрий Донской": "Дмитрий Донской (1359–1389 гг.)",
-            "Василий I – Василий II. Феодальная война": "Василий I (1389–1425 гг.) и Василий II (1425–1462 гг.). Феодальная война (1425–1453 гг.)",
-            "Иван III": "Иван III (1462–1505 гг.)",
-            "Василий III. Третий Рим": "Василий III (1505–1533 гг.). Третий Рим",
-            "Иван IV и Избранная рада": "Иван IV (1533–1584 гг.) и Избранная рада",
-            "Ливонская война": "Ливонская война (1558–1583 гг.)",
-            "Опричнина": "Опричнина (1565–1572 гг.)",
-            "Последние Рюриковичи": "Фёдор Иванович (1584–1598 гг.) и Борис Годунов (1598–1605 гг.)",
-            "Смутное время": "Смутное время (1598–1613 гг.)",
-            "Ополчения и Романовы": "Первое (1611 г.) и Второе (1612 г.) ополчения",
-            "Алексей Михайлович и Соборное уложение": "Алексей Михайлович (1645–1676 гг.) и Соборное уложение (1649 г.)",
-            "«Бунташный век»: народные восстания": "«Бунташный век» (XVII в.): народные восстания",
-            "Церковный раскол": "Церковный раскол (1653–1656 гг.)",
-            "Начало правления Петра I и Азовские походы": "Начало правления Петра I (1682–1725 гг.) и Азовские походы (1695–1696 гг.)",
-            "Юго-восточная политика: Прутский и Персидский походы": "Прутский (1711 г.) и Персидский (1722–1723 гг.) походы",
-            "Русско-турецкие войны и присоединение Крыма": "Русско-турецкие войны (1768–1774, 1787–1791 гг.) и присоединение Крыма (1783 г.)",
-            "Разделы Речи Посполитой и западная политика": "Разделы Речи Посполитой (1772, 1793, 1795 гг.) и западная политика",
-            "Внешняя политика Николая I и Кавказская война": "Внешняя политика Николая I и Кавказская война (1817–1864 гг.)",
-            "Внешняя политика Александра II и война 1877–1878 гг.": "Внешняя политика Александра II и Русско-турецкая война (1877–1878 гг.)"
-        }
-        for s in data.get("sections", []):
-            for c in s.get("cards", []):
-                if c.get("title") in tm: c["title"] = tm[c["title"]]
-                if "Опричнина" in c.get("title", ""):
-                    if not any("заповедн" in p.lower() for p in c.get("cheatsheet", [])):
-                        c["cheatsheet"].append("1581 — указ Ивана IV о ЗАПОВЕДНЫХ ЛЕТАХ (временный запрет крестьянского перехода в Юрьев день).")
-                    if not any("заповедн" in str(q).lower() for q in c.get("questions", [])):
-                        c["questions"].append({"type": "choice", "question": "Что означало введение Иваном IV «заповедных лет» в 1581 году?", "options": ["Временный запрет крестьянского перехода в Юрьев день", "Запрет боярам выезжать из страны", "Введение пятилетнего срока сыска беглых", "Окончательную отмену Юрьева дня навсегда"], "correct": 0, "hint": "В 1581 г. Иван IV временно запретил крестьянский выход в Юрьев день."})
-        s3 = data["sections"][3]
-        if not any("глинск" in c.get("title", "").lower() for c in s3["cards"]):
-            s3["cards"].insert(0, {"id": "glinskaya_1533", "title": "Регентство Елены Глинской (1533–1538 гг.)", "cheatsheet": ["1533–1538 — регентство Елены Глинской при малолетнем Иване IV; подавление мятежей удельных князей.", "1535 — ДЕНЕЖНАЯ РЕФОРМА (введение единой серебряной монеты — КОПЕЙКИ с всадником с копьём).", "ГУБНАЯ РЕФОРМА — передача суда по разбоям от наместников выборным губным старостам из дворян.", "1535–1538 — строительство Китайгородской стены в Москве (зодчий Петрок Малый)."], "summary": "Регентство Елены Глинской укрепило центральную власть через единую монету (копейку) и губную реформу.", "questions": [{"type": "choice", "question": "В какие годы Елена Глинская была регентшей при Иване IV?", "options": ["1533–1538 гг.", "1505–1533 гг.", "1538–1547 гг.", "1547–1560 гг."], "correct": 0, "hint": "Строка 1 шпаргалки: Елена Глинская правила в 1533–1538 гг."}, {"type": "choice", "question": "Какая единая монета появилась в результате денежной реформы 1535 года?", "options": ["Копейка", "Алтын", "Рубль", "Полушка"], "correct": 0, "hint": "Строка 2 шпаргалки: серебряная копейка."}, {"type": "choice", "question": "Какое оборонительное сооружение в Москве возвели при Елене Глинской?", "options": ["Китайгородскую стену", "Белый город", "Земляной город", "Краснокаменный Кремль"], "correct": 0, "hint": "Строка 4 шпаргалки: Китайгородская стена."}]})
-        fixed = 0
-        for s in data.get("sections", []):
-            pool = []
-            for c in s.get("cards", []):
-                for p in c.get("cheatsheet", []):
-                    ym = re.findall(r"\b(\d{3,4})\b", p)
-                    if len(ym) == 1 and "—" in p:
-                        txt = p.split("—", 1)[1].strip().rstrip(".")
-                        if 8 <= len(txt) <= 55: pool.append((ym[0], f"{txt} ({ym[0]} г.)"))
-            for c in s.get("cards", []):
-                for q in c.get("questions", []):
-                    if str(q.get("type", "")).lower() == "sequence":
-                        its = q.get("items") or []
-                        yrs = [re.findall(r"\b(\d{3,4})\b", str(x)) for x in its]
-                        flat = [y[0] for y in yrs if y]
-                        if len(flat) != len(set(flat)):
-                            seen, nits = set(), []
-                            for x in its:
-                                ym = re.findall(r"\b(\d{3,4})\b", str(x))
-                                yr = ym[0] if ym else None
-                                if yr and yr in seen:
-                                    rep = next((t for py, t in pool if py not in seen and py not in flat), None)
-                                    if rep:
-                                        nits.append(rep); seen.add(re.findall(r"\b(\d{3,4})\b", rep)[0]); continue
-                                nits.append(x)
-                                if yr: seen.add(yr)
-                            ordered = sorted(nits, key=lambda t: int(re.findall(r"\b(\d{3,4})\b", str(t))[0]) if re.findall(r"\b(\d{3,4})\b", str(t)) else 9999)
-                            q["items"] = nits
-                            q["correct_order"] = ordered
-                            q["hint"] = " → ".join(ordered)
-                            fixed += 1
-        json.dump(data, open("questions.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-        open("up_v3.flag", "w").write("1")
-        print("UPGRADE_OK:", fixed)
-    except Exception as e:
-        print("UPGRADE_ERR:", e)
+        base = os.path.dirname(os.path.abspath(__file__))
+        ddir = os.environ.get("DATA_DIR", "")
+        if ddir and os.path.abspath(ddir) != base and os.path.isdir(ddir):
+            for fn in ("questions.json", "photo_cache_v2.json"):
+                src = os.path.join(base, fn)
+                if os.path.exists(src):
+                    shutil.copy2(src, os.path.join(ddir, fn))
+    except Exception:
+        pass
 
-_upgrade()
+_sync_server_data()
 
 def run_lead(vk, uid, low, text, gp, su, sm, mk, kp, pl):
     if low == "проверить картинки":
