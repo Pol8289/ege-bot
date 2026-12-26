@@ -2,6 +2,21 @@
 from datetime import datetime
 import threading, json, os, shutil
 
+def _patch_feedback_once():
+    try:
+        with open("bot.py", encoding="utf-8") as f:
+            s = f.read()
+        old = '    if expl:\n        txt += "\\n💡 " + expl'
+        if old in s:
+            s = s.replace(old, '    if not ok and not extra_msg:\n        opts = (q or {}).get("options") or []\n        ci = (q or {}).get("correct")\n        if isinstance(ci, int) and 0 <= ci < len(opts):\n            txt += "\\nПравильный ответ: " + str(opts[ci])', 1)
+            with open("bot.py", "w", encoding="utf-8") as f:
+                f.write(s)
+            print("PATCH_FEEDBACK_OK")
+    except Exception as e:
+        print("PATCH_ERR:", e)
+
+_patch_feedback_once()
+
 def _sync_server_data():
     try:
         base = os.path.dirname(os.path.abspath(__file__))
