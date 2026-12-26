@@ -744,7 +744,7 @@ def answer_feedback(vk, uid, ok, q, extra_msg="", st=None):
         txt = "❌ Неверно."
     if extra_msg:
         txt += "\n" + extra_msg
-    if expl:
+    if False:
         txt += "\n💡 " + expl
     if ok:
         add_bonuses(uid, BONUS_PER_CORRECT)
